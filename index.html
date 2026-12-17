@@ -163,6 +163,11 @@
         :is(#gDashboard,#gpDashboard) .file-badge{max-width:100%;overflow-wrap:anywhere;}
         :is(#gDashboard,#gpDashboard) .file-badge svg{flex-shrink:0;}
         :is(#gDashboard,#gpDashboard)>.card:first-child>div:first-child{max-width:100%;min-width:0;}
+    /* Desktop: Memoria stretta, risultato ampio */
+        #page-memoria .container{max-width:560px;}
+        @media (min-width:1024px){
+            :is(#gResult,#gpResult) :is(.md-preview,.md-raw){max-height:max(600px,calc(100vh - 140px));}
+        }
     </style>
 </head>
 <body>
