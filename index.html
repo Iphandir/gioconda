@@ -171,7 +171,9 @@
     .term-log{background:#1c1b19;border-radius:12px;overflow:hidden;border:1px solid #2e2c28}
 .term-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#262420;color:#a8a49a;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .term-copy{background:none;border:1px solid #4a4740;color:#d6d3cb;border-radius:6px;padding:2px 10px;font-size:11px;cursor:pointer}
-.term-body{max-height:260px;overflow-y:auto;padding:10px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.55;color:#d6d3cb}
+.term-log{display:flex;flex-direction:column;height:600px}
+.term-body{flex:1;min-height:0;overflow-y:auto;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.6;color:#d6d3cb}
+@media (min-width:1024px){.term-log{height:max(600px,calc(100vh - 140px))}}
 .log-line{white-space:pre-wrap;word-break:break-word}.log-ok{color:#86efac}.log-err{color:#f87171}.log-warn{color:#fcd34d}
 </style>
 </head>
@@ -241,9 +243,9 @@
             <div id="gWithKey" class="hidden">
                 <button id="gStartBtn" class="btn btn-gioconda" style="width:100%;" onclick="startGioconda()">Rielabora con Gioconda</button>
                 <div id="gProgress" class="hidden mt-4 gioconda-progress"><div class="flex items-center gap-3"><div class="spinner spinner-amber"></div><div><p class="text-sm font-semibold" style="color:var(--gioconda);">Rielaborazione in corso...</p><p id="gProgressText" class="text-xs" style="color:var(--ink-soft);">Invio del testo</p></div></div></div>
-                <div id="gLog" class="hidden mt-4 term-log"><div class="term-head"><span>Log</span><button class="term-copy" onclick="copyLog('gLog')">Copia</button></div><div id="gLogBody" class="term-body"></div></div>
             </div>
         </div>
+        <div id="gLog" class="hidden card p-5 mb-4"><div class="term-log"><div class="term-head"><span>Log</span><button class="term-copy" onclick="copyLog('gLog')">Copia</button></div><div id="gLogBody" class="term-body"></div></div></div>
         <div id="gResult" class="hidden fade-in">
             <div class="card p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -314,9 +316,9 @@
             <div id="gpWithKey" class="hidden">
                 <button id="gpStartBtn" class="btn" style="width:100%;background:#b45309;color:white;" onclick="startGiocondaPro()">Rielabora con Gioconda Pro</button>
                 <div id="gpProgress" class="hidden mt-4 gioconda-progress"><div class="flex items-center gap-3"><div class="spinner spinner-amber"></div><div><p class="text-sm font-semibold" style="color:#b45309;">Rielaborazione Pro in corso...</p><p id="gpProgressText" class="text-xs" style="color:var(--ink-soft);">Invio del testo</p></div></div></div>
-                <div id="gpLog" class="hidden mt-4 term-log"><div class="term-head"><span>Log</span><button class="term-copy" onclick="copyLog('gpLog')">Copia</button></div><div id="gpLogBody" class="term-body"></div></div>
             </div>
         </div>
+        <div id="gpLog" class="hidden card p-5 mb-4"><div class="term-log"><div class="term-head"><span>Log</span><button class="term-copy" onclick="copyLog('gpLog')">Copia</button></div><div id="gpLogBody" class="term-body"></div></div></div>
         <div id="gpResult" class="hidden fade-in">
             <div class="card p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -448,15 +450,15 @@ async function callGemini(sys,usr,json=false){
             await new Promise(r=>setTimeout(r,delay));
         }
         const cfg={maxOutputTokens:65536};
-        if(attempt<2)cfg.thinkingConfig={thinkingLevel:attempt===0?"medium":"low"};
+        if(attempt<2)cfg.thinkingConfig={thinkingLevel:"low"};
         if(json)cfg.responseMimeType="application/json";
         const t0=Date.now();
         const ctrl=new AbortController();let idle;
-        const arm=()=>{clearTimeout(idle);idle=setTimeout(()=>ctrl.abort(),attempt===0?60000:90000);};
+        const arm=()=>{clearTimeout(idle);idle=setTimeout(()=>ctrl.abort(),90000);};
         arm();
         try{
             setP(attempt>0?`tentativo ${attempt+1}/${MAX_RETRIES}...`:'invio a Gemini...');
-            L(`→ ${model} · tentativo ${attempt+1}/${MAX_RETRIES} · ragionamento: ${attempt===0?'medium':attempt===1?'low':'default'} · prompt ${usr.length+sys.length} caratteri`);
+            L(`→ ${model} · tentativo ${attempt+1}/${MAX_RETRIES} · ragionamento: ${attempt<2?'low':'default'} · prompt ${usr.length+sys.length} caratteri`);
             const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${geminiApiKey}`,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:[{parts:[{text:usr}]}],generationConfig:cfg})});
             if(!r.ok){
                 clearTimeout(idle);
