@@ -405,7 +405,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/p
 
 const PROV={
  gemini:{name:'Gemini',keyLS:'gemini_api_key',modelLS:'gemini_model_v2',ph:'AIzaSy...',perDay:20,counterLS:'api_call_counter',chunk:3000,chunkLite:5000,
-  models:[['gemini-3.6-flash','Gemini 3.6 Flash']],
+  models:[['3.5 → 3.6 → 3.8 → 4','Automatico: 3.5 → 3.6 → 3.8 → 4']],
   note:'Chiave da Google AI Studio. Piano gratuito: poche richieste al giorno sui modelli migliori.'}
 };
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -487,9 +487,9 @@ async function callGemini(sys,usr,json=false,minChars=0,opts={}){
     const{count}=getApiCount('gemini');
     if(count>=20){showToast("Limite giornaliero di 20 chiamate raggiunto.");throw new Error("Limite 20 call/giorno raggiunto.");}
     // catena di modelli: se uno è sovraccarico si passa subito al successivo
-    const MODELS=['gemini-3.6-flash'];
-    const MAX_RETRIES=opts.retries||7;
-    const DELAYS=[0,1500,1500,4000,6000,8000,12000];
+    const MODELS=['gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash','gemini-4-hydrogen'];
+    const MAX_RETRIES=opts.retries||8;
+    const DELAYS=[0,1500,1500,4000,6000,8000,12000,12000];
     let FIRST_TOKEN_MS=100000;const IDLE_MS=45000;
     const progEl=[document.getElementById('gProgressText'),document.getElementById('gpProgressText')].find(e=>e&&e.offsetParent);
     const baseTxt=progEl?progEl.textContent.split(' — ')[0]:'';
