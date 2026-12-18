@@ -168,12 +168,31 @@
         @media (min-width:1024px){
             :is(#gResult,#gpResult) :is(.md-preview,.md-raw){max-height:max(600px,calc(100vh - 140px));}
         }
-    .term-log{background:#1c1b19;border-radius:12px;overflow:hidden;border:1px solid #2e2c28}
+    .term-log{background:#1c1b19;overflow:hidden;border:1px solid #2e2c28}
 .term-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#262420;color:#a8a49a;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .term-copy{background:none;border:1px solid #4a4740;color:#d6d3cb;border-radius:6px;padding:2px 10px;font-size:11px;cursor:pointer}
-.term-log{display:flex;flex-direction:column;height:600px}
+:root{--boxW:min(930px,calc(100vw - 32px));--boxH:clamp(300px,52vh,400px)}
+#memGrid{grid-template-columns:minmax(0,1fr)}
+.mem-card{min-width:0;overflow-wrap:anywhere}
+.drop-card{display:flex;flex-direction:column}
+.drop-card .drop-zone{flex:1;display:flex;align-items:center;justify-content:center}
+@media (min-width:1000px){
+ :is(#page-gioconda,#page-giocondapro) .container:has(:is(#gDashboard,#gpDashboard):not(.hidden)){max-width:962px;display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:stretch}
+ :is(#gDashboard,#gpDashboard):not(.hidden){display:contents}
+ .container:has(:is(#gDashboard,#gpDashboard):not(.hidden))>header{grid-column:1;grid-row:1;align-self:end}
+ .container:has(:is(#gDashboard,#gpDashboard):not(.hidden))>.drop-card{grid-column:1;grid-row:2;max-width:none;margin-left:0;margin-right:0}
+ .container:has(:is(#gDashboard,#gpDashboard):not(.hidden))>:is(#gRestoreBanner,#gpRestoreBanner){grid-column:1/-1;grid-row:3;max-width:none;margin-left:0;margin-right:0}
+ :is(#gDashboard,#gpDashboard)>.card:nth-child(1){grid-column:2;grid-row:1;align-self:end;max-width:none;margin-left:0;margin-right:0}
+ :is(#gDashboard,#gpDashboard)>.card:nth-child(2){grid-column:2;grid-row:2;max-width:none;margin-left:0;margin-right:0}
+ :is(#gLog,#gpLog){grid-column:1/-1;grid-row:4}
+ :is(#gResult,#gpResult){grid-column:1/-1;grid-row:5}
+ :is(#gLog,#gpLog,#gResult>.card,#gpResult>.card){width:100%;left:0;transform:none}
+}
+.term-log,#gResult>.card,#gpResult>.card{width:var(--boxW);height:var(--boxH);position:relative;left:50%;transform:translateX(-50%);box-sizing:border-box}
+.term-log{display:flex;flex-direction:column;border-radius:16px}
+#gResult>.card,#gpResult>.card{display:flex;flex-direction:column;overflow:hidden}
+#gResult .md-preview,#gpResult .md-preview,#gResult .md-raw,#gpResult .md-raw{flex:1 1 auto;min-height:0;max-height:none !important}
 .term-body{flex:1;min-height:0;overflow-y:auto;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.6;color:#d6d3cb}
-@media (min-width:1024px){.term-log{height:max(600px,calc(100vh - 140px))}}
 .log-line{white-space:pre-wrap;word-break:break-word}.log-ok{color:#86efac}.log-err{color:#f87171}.log-warn{color:#fcd34d}
 </style>
 </head>
@@ -185,7 +204,7 @@
         <button class="nav-tab" data-page="giocondapro" onclick="showPage('giocondapro')">Gioconda Pro</button>
         <button class="nav-tab" data-page="memoria" onclick="showPage('memoria')">Memoria</button>
         <div class="nav-spacer"></div>
-        <div class="api-counter" title="Chiamate API oggi"><span class="count" id="apiCounterNum">0</span>/20</div>
+        <div class="api-counter" title="Richieste API oggi"><span class="count" id="apiCounterNum">0</span><span id="apiCounterMax">/20</span></div>
         <button id="navApi" class="nav-api off" onclick="openApiModal()" style="margin-left:6px;">
             <span id="navApiText">API</span>
         </button>
@@ -245,7 +264,7 @@
                 <div id="gProgress" class="hidden mt-4 gioconda-progress"><div class="flex items-center gap-3"><div class="spinner spinner-amber"></div><div><p class="text-sm font-semibold" style="color:var(--gioconda);">Rielaborazione in corso...</p><p id="gProgressText" class="text-xs" style="color:var(--ink-soft);">Invio del testo</p></div></div></div>
             </div>
         </div>
-        <div id="gLog" class="hidden card p-5 mb-4"><div class="term-log"><div class="term-head"><span>Log</span><button class="term-copy" onclick="copyLog('gLog')">Copia</button></div><div id="gLogBody" class="term-body"></div></div></div>
+        <div id="gLog" class="hidden mb-4 term-log"><div class="term-head"><span>Log</span><button class="term-copy" onclick="copyLog('gLog')">Copia</button></div><div id="gLogBody" class="term-body"></div></div>
         <div id="gResult" class="hidden fade-in">
             <div class="card p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -318,7 +337,7 @@
                 <div id="gpProgress" class="hidden mt-4 gioconda-progress"><div class="flex items-center gap-3"><div class="spinner spinner-amber"></div><div><p class="text-sm font-semibold" style="color:#b45309;">Rielaborazione Pro in corso...</p><p id="gpProgressText" class="text-xs" style="color:var(--ink-soft);">Invio del testo</p></div></div></div>
             </div>
         </div>
-        <div id="gpLog" class="hidden card p-5 mb-4"><div class="term-log"><div class="term-head"><span>Log</span><button class="term-copy" onclick="copyLog('gpLog')">Copia</button></div><div id="gpLogBody" class="term-body"></div></div></div>
+        <div id="gpLog" class="hidden mb-4 term-log"><div class="term-head"><span>Log</span><button class="term-copy" onclick="copyLog('gpLog')">Copia</button></div><div id="gpLogBody" class="term-body"></div></div>
         <div id="gpResult" class="hidden fade-in">
             <div class="card p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -365,7 +384,8 @@
         <p class="text-sm mb-4" style="color:var(--ink-soft);">Salvata solo nel browser.</p>
         <div style="position:relative;"><input type="password" id="apiKeyInput" placeholder="AIzaSy..."><button onclick="document.getElementById('apiKeyInput').type=document.getElementById('apiKeyInput').type==='password'?'text':'password'" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink-faint)" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <label class="block text-xs font-semibold mt-4 mb-1" style="color:var(--ink-faint);">MODELLO</label>
-        <select id="modelSelect"><option value="gemini-3.8-flash">Gemini 3.8 Flash</option></select>
+        <select id="modelSelect"></select>
+        <p id="provNote" class="text-xs mt-3" style="color:var(--ink-faint);"></p>
         <div class="flex gap-2 mt-5"><button class="btn btn-accent" style="flex:1;" onclick="saveApiKey()">Salva</button><button id="removeKeyBtn" class="btn btn-danger hidden" style="flex:1;" onclick="removeApiKey()">Rimuovi</button></div>
     </div>
 </div>
@@ -383,30 +403,44 @@
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-let geminiApiKey=localStorage.getItem('gemini_api_key')||"";
-const geminiModel='gemini-3.8-flash';
+const PROV={
+ gemini:{name:'Gemini',keyLS:'gemini_api_key',modelLS:'gemini_model_v2',ph:'AIzaSy...',perDay:20,counterLS:'api_call_counter',chunk:3000,chunkLite:5000,
+  models:[['gemini-3.6-flash','Gemini 3.6 Flash']],
+  note:'Chiave da Google AI Studio. Piano gratuito: poche richieste al giorno sui modelli migliori.'}
+};
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}};
+const llmProvider='gemini';
+const llmKeys={},llmModels={};
+for(const p in PROV){llmKeys[p]=lsGet(PROV[p].keyLS);const m=lsGet(PROV[p].modelLS);llmModels[p]=PROV[p].models.some(x=>x[0]===m)?m:PROV[p].models[0][0];}
+let llmApiKey="",llmModel="",llmActive=llmProvider;
+// servizio effettivo: quello scelto, oppure l'altro se l'unico con una chiave
+function syncLLM(){
+    const other=Object.keys(PROV).find(p=>p!==llmProvider);
+    llmActive=llmKeys[llmProvider]?llmProvider:(llmKeys[other]?other:llmProvider);
+    llmApiKey=llmKeys[llmActive]||"";llmModel=llmModels[llmActive];
+}
+syncLLM();
 
 let gContent="",gName="",gWords=[],gMarkdown="",gShowRaw=false;
 let memSel=new Set(),viewMd="",viewName="";
 
-// ═══ API CALL COUNTER ═══
-function getApiCount(){
-    const data=JSON.parse(localStorage.getItem('api_call_counter')||'{}');
+// ═══ CONTATORE RICHIESTE GIORNALIERE (per servizio) ═══
+function getApiCount(p){
+    p=p||llmActive;let d={};
+    try{d=JSON.parse(localStorage.getItem(PROV[p].counterLS)||'{}');}catch(e){}
     const today=new Date().toISOString().slice(0,10);
-    if(data.date!==today) return{date:today,count:0};
-    return data;
+    return d.date!==today?{date:today,count:0}:d;
 }
-function incrApiCount(){
-    const today=new Date().toISOString().slice(0,10);
-    const data=getApiCount();
-    data.date=today;data.count++;
-    localStorage.setItem('api_call_counter',JSON.stringify(data));
-    renderApiCounter();
-    return data.count;
+function incrApiCount(p){
+    p=p||llmActive;const d=getApiCount(p);d.count++;
+    try{localStorage.setItem(PROV[p].counterLS,JSON.stringify(d));}catch(e){}
+    renderApiCounter();return d.count;
 }
 function renderApiCounter(){
-    const{count}=getApiCount();
-    document.getElementById('apiCounterNum').textContent=count;
+    document.getElementById('apiCounterNum').textContent=getApiCount().count;
+    document.getElementById('apiCounterMax').textContent='/'+PROV[llmActive].perDay;
+    const el=document.querySelector('.api-counter');if(el)el.title='Richieste API oggi · '+PROV[llmActive].name;
 }
 renderApiCounter();
 
@@ -417,12 +451,30 @@ checkGpSession();
 function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.nav-tab').forEach(x=>x.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');document.querySelector(`.nav-tab[data-page="${p}"]`).classList.add('active');if(p==='memoria')renderMem();}
 function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
 
-function openApiModal(){document.getElementById('apiKeyInput').value=geminiApiKey;document.getElementById('removeKeyBtn').classList.toggle('hidden',!geminiApiKey);document.getElementById('apiModal').classList.add('show');}
+function openApiModal(){fillApiModal();document.getElementById('apiModal').classList.add('show');}
+function fillApiModal(){
+    const p='gemini',P=PROV[p];
+    const ms=document.getElementById('modelSelect');
+    ms.innerHTML=P.models.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('');ms.value=llmModels[p];
+    const ki=document.getElementById('apiKeyInput');ki.value=llmKeys[p]||'';ki.placeholder=P.ph;
+    document.getElementById('removeKeyBtn').classList.toggle('hidden',!llmKeys[p]);
+    document.getElementById('provNote').textContent=P.note;
+}
 function closeApiModal(){document.getElementById('apiModal').classList.remove('show');}
-function saveApiKey(){geminiApiKey=document.getElementById('apiKeyInput').value.trim();if(geminiApiKey){localStorage.setItem('gemini_api_key',geminiApiKey);showToast("Salvata");}else{localStorage.removeItem('gemini_api_key');showToast("Rimossa");}updateApiBadge();updateAiPanels();closeApiModal();}
-function removeApiKey(){geminiApiKey="";localStorage.removeItem('gemini_api_key');updateApiBadge();updateAiPanels();closeApiModal();showToast("Rimossa");}
-function updateApiBadge(){const b=document.getElementById('navApi'),t=document.getElementById('navApiText');if(geminiApiKey){b.className='nav-api on';t.textContent='API';}else{b.className='nav-api off';t.textContent='API';}}
-function updateAiPanels(){document.getElementById('gNoKey').classList.toggle('hidden',!!geminiApiKey);document.getElementById('gWithKey').classList.toggle('hidden',!geminiApiKey);document.getElementById('gpNoKey').classList.toggle('hidden',!!geminiApiKey);document.getElementById('gpWithKey').classList.toggle('hidden',!geminiApiKey);}
+function saveApiKey(){
+    const p='gemini',P=PROV[p];
+    const k=document.getElementById('apiKeyInput').value.trim();
+    llmKeys[p]=k;lsSet(P.keyLS,k);
+    llmModels[p]=document.getElementById('modelSelect').value;lsSet(P.modelLS,llmModels[p]);
+        syncLLM();updateApiBadge();updateAiPanels();renderApiCounter();closeApiModal();showToast(k?"Salvata":"Rimossa");
+}
+function removeApiKey(){
+    const p='gemini';
+    llmKeys[p]="";lsSet(PROV[p].keyLS,'');
+    syncLLM();updateApiBadge();updateAiPanels();renderApiCounter();closeApiModal();showToast("Rimossa");
+}
+function updateApiBadge(){const b=document.getElementById('navApi'),t=document.getElementById('navApiText');if(llmApiKey){b.className='nav-api on';t.textContent='API';}else{b.className='nav-api off';t.textContent='API';}}
+function updateAiPanels(){document.getElementById('gNoKey').classList.toggle('hidden',!!llmApiKey);document.getElementById('gWithKey').classList.toggle('hidden',!llmApiKey);document.getElementById('gpNoKey').classList.toggle('hidden',!!llmApiKey);document.getElementById('gpWithKey').classList.toggle('hidden',!llmApiKey);}
 
 async function pdfToText(file,bar,pct,wrap){if(wrap)wrap.classList.remove('hidden');const ab=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:ab}).promise;let t='';for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const c=await pg.getTextContent();t+=c.items.map(x=>x.str).join(' ')+'\n\n';const p=Math.round(i/pdf.numPages*100);if(bar)bar.style.width=p+'%';if(pct)pct.textContent=p+'%';}if(wrap)wrap.classList.add('hidden');return t;}
 
@@ -430,36 +482,40 @@ let _logId=null;
 function L(msg){if(!_logId)return;const b=document.getElementById(_logId+'Body');if(!b)return;const d=document.createElement('div');const c=msg[0];d.className='log-line'+(c==='✓'?' log-ok':c==='✗'?' log-err':c==='⏳'||c==='⚠'?' log-warn':'');d.textContent='['+new Date().toLocaleTimeString('it-IT')+'] '+msg;b.appendChild(d);b.scrollTop=b.scrollHeight;}
 function logStart(id,title){_logId=id;document.getElementById(id).classList.remove('hidden');document.getElementById(id+'Body').innerHTML='';L('Avvio '+title+'...');}
 function copyLog(id){navigator.clipboard.writeText(document.getElementById(id+'Body').innerText).then(()=>showToast('Log copiato'));}
-async function callGemini(sys,usr,json=false){
-    const{count}=getApiCount();
+// ═══ GEMINI ═══
+async function callGemini(sys,usr,json=false,minChars=0,opts={}){
+    const{count}=getApiCount('gemini');
     if(count>=20){showToast("Limite giornaliero di 20 chiamate raggiunto.");throw new Error("Limite 20 call/giorno raggiunto.");}
-    const MAX_RETRIES=6;
-    const DELAYS=[0,3000,6000,12000,20000,30000];
+    // catena di modelli: se uno è sovraccarico si passa subito al successivo
+    const MODELS=['gemini-3.6-flash'];
+    const MAX_RETRIES=opts.retries||7;
+    const DELAYS=[0,1500,1500,4000,6000,8000,12000];
+    let FIRST_TOKEN_MS=100000;const IDLE_MS=45000;
     const progEl=[document.getElementById('gProgressText'),document.getElementById('gpProgressText')].find(e=>e&&e.offsetParent);
     const baseTxt=progEl?progEl.textContent.split(' — ')[0]:'';
     const setP=t=>{if(progEl)progEl.textContent=baseTxt+' — '+t;};
-    let lastErr;
+    let lastErr,noThink=false,shortBest=null;
     for(let attempt=0;attempt<MAX_RETRIES;attempt++){
-        // dal 4° tentativo: fallback sull'ultimo Flash stabile (se il modello scelto è sovraccarico)
-        const model=attempt>=2?'gemini-3.6-flash':geminiModel;
+        const model=MODELS[attempt%MODELS.length];
+        FIRST_TOKEN_MS=/lite/.test(model)?30000:100000;
         if(attempt>0){
             const delay=DELAYS[attempt];
             const why=lastErr&&lastErr.message?lastErr.message.slice(0,70):'errore';
-            L(`⏳ attendo ${delay/1000}s prima del tentativo ${attempt+1}/${MAX_RETRIES}`);
-            setP(`${why} — nuovo tentativo ${attempt+1}/${MAX_RETRIES} tra ${delay/1000}s${attempt>=2?' (modello di riserva)':''}`);
+            L(`⏳ attendo ${(delay/1000).toFixed(1)}s prima del tentativo ${attempt+1}/${MAX_RETRIES}`);
+            setP(`${why} — nuovo tentativo ${attempt+1}/${MAX_RETRIES} tra ${(delay/1000).toFixed(1)}s`);
             await new Promise(r=>setTimeout(r,delay));
         }
         const cfg={maxOutputTokens:65536};
-        if(attempt<2)cfg.thinkingConfig={thinkingLevel:"low"};
+        if(!noThink)cfg.thinkingConfig={thinkingLevel:"low"};
         if(json)cfg.responseMimeType="application/json";
         const t0=Date.now();
-        const ctrl=new AbortController();let idle;
-        const arm=()=>{clearTimeout(idle);idle=setTimeout(()=>ctrl.abort(),90000);};
+        const ctrl=new AbortController();let idle,started=false;
+        const arm=()=>{clearTimeout(idle);idle=setTimeout(()=>ctrl.abort(),started?IDLE_MS:FIRST_TOKEN_MS);};
         arm();
         try{
-            setP(attempt>0?`tentativo ${attempt+1}/${MAX_RETRIES}...`:'invio a Gemini...');
-            L(`→ ${model} · tentativo ${attempt+1}/${MAX_RETRIES} · ragionamento: ${attempt<2?'low':'default'} · prompt ${usr.length+sys.length} caratteri`);
-            const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${geminiApiKey}`,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:[{parts:[{text:usr}]}],generationConfig:cfg})});
+            setP(`${model} · tentativo ${attempt+1}/${MAX_RETRIES}...`);
+            L(`→ ${model} · tentativo ${attempt+1}/${MAX_RETRIES} · ragionamento: ${noThink?'default':'low'} · prompt ${usr.length+sys.length} caratteri`);
+            const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${llmKeys.gemini}`,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:[{parts:[{text:usr}]}],generationConfig:cfg})});
             if(!r.ok){
                 clearTimeout(idle);
                 const e=await r.json().catch(()=>({}));
@@ -467,16 +523,13 @@ async function callGemini(sys,usr,json=false){
                 console.error('Gemini error',model,msg);
                 L(`✗ ${model}: ${msg.slice(0,120)}`);
                 lastErr=new Error(msg);
-                if(r.status===400||r.status===401||r.status===403)throw lastErr;
+                if(r.status===401||r.status===403||/API key|API_KEY/i.test(msg))throw lastErr;
+                if(r.status===400)noThink=true; // parametro ragionamento non accettato: riprova senza
                 continue;
             }
             const reader=r.body.getReader();const dec=new TextDecoder();
-            let buf="",text="",finishReason,lastData,gotFirst=false;
-            while(true){
-                const{done,value}=await reader.read();
-                if(done)break;
-                arm();
-                buf+=dec.decode(value,{stream:true});
+            let buf="",text="",finishReason,lastData,gotFirst=false,streamErr=null,lastRaw="";
+            const drain=()=>{
                 let idx;
                 while((idx=buf.indexOf('\n'))>=0){
                     const line=buf.slice(0,idx).trim();buf=buf.slice(idx+1);
@@ -484,31 +537,44 @@ async function callGemini(sys,usr,json=false){
                     const js=line.slice(5).trim();
                     if(!js||js==='[DONE]')continue;
                     try{
-                        const d=JSON.parse(js);lastData=d;
+                        const d=JSON.parse(js);lastData=d;lastRaw=js;if(d.error)streamErr=d.error;
                         const c=d?.candidates?.[0];
                         for(const p of (c?.content?.parts||[]))if(p.text&&!p.thought)text+=p.text;
                         if(c?.finishReason)finishReason=c.finishReason;
                     }catch(_){}
                 }
-                setP(text?`ricevuti ${text.length} caratteri`:'il modello sta ragionando...');
+            };
+            while(true){
+                const{done,value}=await reader.read();
+                if(done)break;
+                started=true;arm();
+                buf+=dec.decode(value,{stream:true});
+                drain();
+                setP(text?`${model}: ricevuti ${text.length} caratteri`:'il modello sta ragionando...');
                 if(text&&!gotFirst){gotFirst=true;L(`✍ primo testo dopo ${((Date.now()-t0)/1000).toFixed(1)}s, in scrittura...`);}
             }
+            buf+='\n';drain();
+            if(streamErr&&!finishReason)throw new Error('errore nel flusso: '+(streamErr.code||'')+' '+String(streamErr.message||'').slice(0,100));
             clearTimeout(idle);
             if(!text.trim())throw new Error('Risposta vuota'+(finishReason?` (${finishReason})`:''));
-            incrApiCount();
+            if(!['STOP','MAX_TOKENS','LENGTH'].includes(finishReason))throw new Error(`risposta interrotta a metà (${text.length} caratteri, ${finishReason||'nessun segnale di fine'}) · ultimo evento: ${lastRaw.slice(0,140)}`);
+            if(minChars&&text.length<minChars){if(!shortBest||text.length>shortBest.text.length)shortBest={text,finishReason,data:lastData};throw new Error(`${model}: risposta troppo corta (${text.length} caratteri, attesi almeno ${minChars})`);}
+            incrApiCount('gemini');
             L(`✓ risposta completa: ${text.length} caratteri in ${((Date.now()-t0)/1000).toFixed(1)}s (${finishReason||'ok'})`);
             return{text,finishReason,data:lastData};
         }catch(e){
             clearTimeout(idle);
-            if(e.name==='AbortError')e=new Error('nessuna risposta dal modello');
+            if(e.name==='AbortError')e=new Error(`${model}: nessuna risposta in ${started?IDLE_MS/1000:FIRST_TOKEN_MS/1000}s`);
             console.error('callGemini tentativo',attempt+1,e);
             L(`✗ tentativo ${attempt+1}: ${e.message.slice(0,120)}`);
             lastErr=e;
-            if(/^(400|401|403)/.test(e.message))throw e;
+            if(/^(401|403)/.test(e.message)||/API key|API_KEY/i.test(e.message))throw e;
         }
     }
+    if(shortBest){incrApiCount('gemini');L(`⚠ nessun modello ha dato un testo completo: uso il migliore ottenuto (${shortBest.text.length} caratteri), potrebbe essere ridotto`);return shortBest;}
     throw lastErr||new Error("Chiamata fallita dopo vari tentativi.");
 }
+async function callLLM(sys,usr,json=false,minChars=0){return callGemini(sys,usr,json,minChars);}
 
 function mdToHtml(md){
     let h=md
@@ -588,6 +654,10 @@ function gProcess(t,n){gContent=t;gName=n;gWords=t.trim().split(/\s+/).filter(w=
 
 
 // ✅ splitter a PAROLE — Lite (5000 parole/chunk)
+function cleanMd(t){
+    if(!t)return t;
+    return t.split('\n').filter(l=>!/[\u2500-\u257F\u25B2\u25BC]/.test(l)).join('\n').replace(/\n{3,}/g,'\n\n');
+}
 function _splitSmart(words, maxWords) {
     const chunks = [];
     let i = 0;
@@ -611,7 +681,7 @@ function buildCtx(md, tail) {
 function splitWordsLite(words, maxWords = 5000) { return _splitSmart(words, maxWords); }
 
 async function startGioconda(){
-    if(!geminiApiKey){openApiModal();return;}
+    if(!llmApiKey){openApiModal();return;}
     if(!gContent){showToast("Carica un file.");return;}
     const btn=document.getElementById('gStartBtn'),prog=document.getElementById('gProgress'),pt=document.getElementById('gProgressText');
     btn.disabled=true;prog.classList.remove('hidden');logStart('gLog','Gioconda Lite');
@@ -624,6 +694,8 @@ Istruzioni (priorità: completezza assoluta, zero omissioni o truncamenti):
    - Titolo principale (## Titolo Descrittivo) solo nella PARTE 1; nelle parti successive prosegui con le sezioni, senza nuovo titolo principale.
    - Gerarchia: ## per sezioni principali, ### per sottosezioni, #### per dettagli; **grassetto** per concetti chiave nei paragrafi.
    - NO numerazione nei titoli (es. no "1. Titolo"), NO # (intestazione 1), NO LaTeX ($), usa Unicode (es. Ca²⁺, H₂O).
+   - VIETATO SEMPRE: schemi, diagrammi, flowchart, ASCII art, riquadri o frecce disegnati con caratteri (┌ ─ │ ▼ ecc.) e blocchi di codice. Se la lezione descrive uno schema o una classificazione, spiegala a parole o con un semplice elenco puntato Markdown.
+   - IGNORA i frammenti estranei alla lezione (chiacchiere, argomenti non medici, frasi in altre lingue, allucinazioni della trascrizione): non inserirli e non inventare collegamenti con l'argomento.
    - Per testi lunghi (>5000 parole): suddividi in sezioni logiche autonome, ma mantieni tutto in un output unico.
 
 2. **Pulizia e Fedeltà**:
@@ -642,10 +714,10 @@ Istruzioni (priorità: completezza assoluta, zero omissioni o truncamenti):
 Output: Solo Markdown puro (nessun preambolo, commento, codice, JSON). Assicurati: tutto il contenuto è incluso, non troncato.`;
 
     try{
-        const CHUNK = 5000;
+        const CHUNK = PROV[llmActive].chunkLite;
 
         const chunks = splitWordsLite(gWords, CHUNK);
-        L(`Testo: ${gWords.length} parole → ${chunks.length} ${chunks.length===1?'parte':'parti'} (max ${CHUNK} parole) · modello ${geminiModel}`);
+        L(`Testo: ${gWords.length} parole → ${chunks.length} ${chunks.length===1?'parte':'parti'} (max ${CHUNK} parole) · ${PROV[llmActive].name} ${llmModel}`);
 
         gMarkdown = "";
         let context = ""; // 🔥 continuità
@@ -667,7 +739,7 @@ Continua il capitolo in modo fluido e coerente, senza ripetere quanto già scrit
 
             let text, finishReason;
             try {
-                ({text, finishReason} = await callGemini(sys, prompt));
+                ({text, finishReason} = await callLLM(sys, prompt, false, Math.round(chunks[i].length*0.15)));
             } catch(e) {
                 console.error(`Chunk ${i+1} fallito:`, e);L(`✗ Parte ${i+1} fallita: ${e.message}`);
                 showToast(`⚠️ Parte ${i+1}/${chunks.length} fallita: ${e.message} — salvo il parziale`);
@@ -675,7 +747,7 @@ Continua il capitolo in modo fluido e coerente, senza ripetere quanto già scrit
                 break;
             }
 
-            gMarkdown += (i>0 ? "\n\n" : "") + text;
+            gMarkdown += (i>0 ? "\n\n" : "") + cleanMd(text);
 
             // 🔥 aggiorna contesto (ultimi 1500 caratteri per non esplodere)
             context = (context + "\n" + text).slice(-1500);
@@ -695,7 +767,7 @@ ${context}
 `;
 
                 try {
-                    const {text:t2}=await callGemini(sys, cont);
+                    const {text:t2}=await callLLM(sys, cont);
                     gMarkdown += "\n\n" + t2;
                     context = (context + "\n" + t2).slice(-1500);
                 } catch(e) {
@@ -708,7 +780,7 @@ ${context}
             saveSession('gioconda_session_lite',{name:gName,markdown:gMarkdown,doneChunks:i+1,totalChunks:chunks.length});
         }
 
-        gMarkdown=gMarkdown.replace(/^```markdown\s*/gm,'').replace(/^```\s*$/gm,'').trim();
+        gMarkdown=gMarkdown.replace(/^```markdown\s*/gm,'').replace(/^```\s*$/gm,'').trim();gMarkdown=cleanMd(gMarkdown);
         if(aborted){
             document.getElementById('gMdPreview').innerHTML=mdToHtml(gMarkdown);
             document.getElementById('gMdRaw').textContent=gMarkdown;
@@ -727,7 +799,7 @@ ${context}
     }catch(e){
         console.error(e);
         if(gMarkdown.trim()){
-            gMarkdown=gMarkdown.replace(/^```markdown\s*/gm,'').replace(/^```\s*$/gm,'').trim();
+            gMarkdown=gMarkdown.replace(/^```markdown\s*/gm,'').replace(/^```\s*$/gm,'').trim();gMarkdown=cleanMd(gMarkdown);
             document.getElementById('gMdPreview').innerHTML=mdToHtml(gMarkdown);
             document.getElementById('gMdRaw').textContent=gMarkdown;
             document.getElementById('gResult').classList.remove('hidden');
@@ -761,7 +833,7 @@ function gpProcess(t,n){gpContent=t;gpName=n;gpWords=t.trim().split(/\s+/).filte
 function splitWordsPro(words, maxWords = 3000) { return _splitSmart(words, maxWords); }
 
 async function startGiocondaPro(){
-    if(!geminiApiKey){openApiModal();return;}
+    if(!llmApiKey){openApiModal();return;}
     if(!gpContent){showToast("Carica un file.");return;}
     const btn=document.getElementById('gpStartBtn'),prog=document.getElementById('gpProgress'),pt=document.getElementById('gpProgressText');
     btn.disabled=true;prog.classList.remove('hidden');logStart('gpLog','Gioconda Pro');
@@ -778,6 +850,8 @@ Istruzioni:
    - Titolo principale (## Titolo Descrittivo) solo nella PARTE 1; nelle parti successive prosegui con le sezioni, senza nuovo titolo principale.
    - Gerarchia: ## sezioni principali, ### sottosezioni, #### dettagli; **grassetto** per concetti chiave.
    - NO numerazione titoli, NO # (h1), NO LaTeX; usa Unicode (Ca²⁺, H₂O, Δ, °C, μm).
+   - VIETATO SEMPRE: schemi, diagrammi, flowchart, ASCII art, riquadri o frecce disegnati con caratteri (┌ ─ │ ▼ ecc.) e blocchi di codice. Se la lezione descrive uno schema o una classificazione, spiegala a parole o con un semplice elenco puntato Markdown.
+   - IGNORA i frammenti estranei alla lezione (chiacchiere, argomenti non medici, frasi in altre lingue, allucinazioni della trascrizione): non inserirli e non inventare collegamenti con l'argomento.
 
 2. **Pulizia e Fedeltà**:
    - Rimuovi filler (ehm, quindi, ok), ripetizioni inutili; ricostruisci in prosa grammaticale e fluida.
@@ -797,10 +871,10 @@ Istruzioni:
 Output: Solo Markdown puro (no preambolo, commenti, codice, JSON). NON troncare.`;
 
     try{
-        const CHUNK=3000;
+        const CHUNK=PROV[llmActive].chunk;
 
         const chunks = splitWordsPro(gpWords, CHUNK);
-        L(`Testo: ${gpWords.length} parole → ${chunks.length} ${chunks.length===1?'parte':'parti'} (max ${CHUNK} parole) · modello ${geminiModel}`);
+        L(`Testo: ${gpWords.length} parole → ${chunks.length} ${chunks.length===1?'parte':'parti'} (max ${CHUNK} parole) · ${PROV[llmActive].name} ${llmModel}`);
 
         gpMarkdown="";
         let context=""; // 🔥 continuità
@@ -822,7 +896,7 @@ Continua il capitolo in modo discorsivo, approfondito e coerente, senza ripetizi
 
             let text, finishReason;
             try {
-                ({text,finishReason}=await callGemini(sys,prompt));
+                ({text,finishReason}=await callLLM(sys,prompt,false,Math.round(chunks[i].length*0.5)));
             } catch(e) {
                 console.error(`Chunk ${i+1} fallito:`, e);L(`✗ Parte ${i+1} fallita: ${e.message}`);
                 showToast(`⚠️ Parte ${i+1}/${chunks.length} fallita: ${e.message} — salvo il parziale`);
@@ -830,7 +904,7 @@ Continua il capitolo in modo discorsivo, approfondito e coerente, senza ripetizi
                 break;
             }
 
-            gpMarkdown+=(i>0?"\n\n":"")+text;
+            gpMarkdown+=(i>0?"\n\n":"")+cleanMd(text);
 
             // 🔥 aggiorna contesto (più grande del Lite perché Pro è più lungo)
             context = (context + "\n" + text).slice(-3000);
@@ -850,7 +924,7 @@ ${chunks[i]}
 `;
 
                 try {
-                    let {text:t2,finishReason:fr2}=await callGemini(sys,cont);
+                    let {text:t2,finishReason:fr2}=await callLLM(sys,cont);
                     gpMarkdown+="\n\n"+t2;
                     context = (context + "\n" + t2).slice(-3000);
 
@@ -864,7 +938,7 @@ Contesto:
 ${context}
 `;
                         try {
-                            const {text:t3}=await callGemini(sys,cont2);
+                            const {text:t3}=await callLLM(sys,cont2);
                             gpMarkdown+="\n\n"+t3;
                             context = (context + "\n" + t3).slice(-3000);
                         } catch(e) { console.error('Seconda continuazione fallita:', e); }
@@ -879,7 +953,7 @@ ${context}
             saveSession('gioconda_session_pro',{name:gpName,markdown:gpMarkdown,doneChunks:i+1,totalChunks:chunks.length});
         }
 
-        gpMarkdown=gpMarkdown.replace(/^```markdown\s*/gm,'').replace(/^```\s*$/gm,'').trim();
+        gpMarkdown=gpMarkdown.replace(/^```markdown\s*/gm,'').replace(/^```\s*$/gm,'').trim();gpMarkdown=cleanMd(gpMarkdown);
         if(aborted){
             document.getElementById('gpMdPreview').innerHTML=mdToHtml(gpMarkdown);
             document.getElementById('gpMdRaw').textContent=gpMarkdown;
@@ -898,7 +972,7 @@ ${context}
     }catch(e){
         console.error(e);
         if(gpMarkdown.trim()){
-            gpMarkdown=gpMarkdown.replace(/^```markdown\s*/gm,'').replace(/^```\s*$/gm,'').trim();
+            gpMarkdown=gpMarkdown.replace(/^```markdown\s*/gm,'').replace(/^```\s*$/gm,'').trim();gpMarkdown=cleanMd(gpMarkdown);
             document.getElementById('gpMdPreview').innerHTML=mdToHtml(gpMarkdown);
             document.getElementById('gpMdRaw').textContent=gpMarkdown;
             document.getElementById('gpResult').classList.remove('hidden');
