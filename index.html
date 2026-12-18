@@ -422,7 +422,7 @@ async function callGemini(sys,usr,json=false){
     const{count}=getApiCount();
     if(count>=20){showToast("Limite giornaliero di 20 chiamate raggiunto.");throw new Error("Limite 20 call/giorno raggiunto.");}
     const model=geminiModel;
-    const cfg={maxOutputTokens:65536,thinkingConfig:{thinkingLevel:"low"}};
+    const cfg={maxOutputTokens:65536,thinkingConfig:{thinkingLevel:"medium"}};
     if(json)cfg.responseMimeType="application/json";
     const MAX_RETRIES=3;
     let lastErr;
@@ -530,13 +530,27 @@ function gProcess(t,n){gContent=t;gName=n;gWords=t.trim().split(/\s+/).filter(w=
 
 
 // ✅ splitter a PAROLE — Lite (5000 parole/chunk)
-function splitWordsLite(words, maxWords = 5000) {
+function _splitSmart(words, maxWords) {
     const chunks = [];
-    for (let i = 0; i < words.length; i += maxWords) {
-        chunks.push(words.slice(i, i + maxWords).join(' '));
+    let i = 0;
+    while (i < words.length) {
+        let end = Math.min(i + maxWords, words.length);
+        if (end < words.length) {
+            const floor = Math.max(i + Math.floor(maxWords * 0.8), i + 1);
+            for (let j = end; j > floor; j--) { if (/[.!?…]["»”)]?$/.test(words[j - 1])) { end = j; break; } }
+        }
+        chunks.push(words.slice(i, end).join(' '));
+        i = end;
     }
     return chunks;
 }
+// contesto per continuità: titoli già scritti + ultime righe
+function buildCtx(md, tail) {
+    if (!md) return '(nessuno: è la prima parte)';
+    const heads = md.split('\n').filter(l => /^#{2,4} /.test(l)).join('\n');
+    return (heads ? 'SEZIONI GIÀ SCRITTE:\n' + heads + '\n\n' : '') + 'ULTIME RIGHE SCRITTE:\n' + md.slice(-tail);
+}
+function splitWordsLite(words, maxWords = 5000) { return _splitSmart(words, maxWords); }
 
 async function startGioconda(){
     if(!geminiApiKey){openApiModal();return;}
@@ -549,7 +563,7 @@ async function startGioconda(){
 Istruzioni (priorità: completezza assoluta, zero omissioni o truncamenti):
 
 1. **Struttura e Formato**:
-   - Titolo principale: ## Titolo Descrittivo.
+   - Titolo principale (## Titolo Descrittivo) solo nella PARTE 1; nelle parti successive prosegui con le sezioni, senza nuovo titolo principale.
    - Gerarchia: ## per sezioni principali, ### per sottosezioni, #### per dettagli; **grassetto** per concetti chiave nei paragrafi.
    - NO numerazione nei titoli (es. no "1. Titolo"), NO # (intestazione 1), NO LaTeX ($), usa Unicode (es. Ca²⁺, H₂O).
    - Per testi lunghi (>5000 parole): suddividi in sezioni logiche autonome, ma mantieni tutto in un output unico.
@@ -557,7 +571,7 @@ Istruzioni (priorità: completezza assoluta, zero omissioni o truncamenti):
 2. **Pulizia e Fedeltà**:
    - Rimuovi solo filler (ehm, quindi, ok), ripetizioni inutili, frasi incomplete; ricostruisci in prosa fluida e grammaticale.
    - **MAI omettere/generalizzare**: Numeri esatti (es. "1,44 mm", non "circa 1 mm"), nomi propri/marchi (es. "Edwards Sapien"), casi studio con tutti i dettagli.
-   - Correggi solo errori evidenti di trascrizione per coerenza; ragiona passo-passo se dubbioso.
+   - CORREGGI GLI ERRORI in silenzio: lapsus del docente, parole storpiate dalla trascrizione (omofonie), numeri/lati/direzioni/strutture incompatibili con la medicina standard o con il resto della lezione, contraddizioni interne. Scrivi direttamente la versione corretta, senza note e senza "il docente dice". Prima di emettere il testo, rileggilo cercando attivamente questi errori. Usa ⚠️[da verificare] SOLO per un punto davvero incomprensibile e non ricostruibile con certezza: è l'eccezione.
 
 3. **Riorganizzazione**:
    - Rendi discorsivo: integra elenchi in paragrafi connessi, mantieni ordine logico della lezione.
@@ -583,13 +597,13 @@ Output: Solo Markdown puro (nessun preambolo, commento, codice, JSON). Assicurat
 
             const prompt = `
 CONTENUTO PRECEDENTE (per continuità, NON ripetere):
-${context}
+${buildCtx(gMarkdown,1200)}
 
-NUOVA PARTE DA ELABORARE:
+NUOVA PARTE DA ELABORARE (parte ${i+1} di ${chunks.length}):
 ${chunks[i]}
 
 ISTRUZIONE:
-Continua il capitolo in modo fluido e coerente, senza ripetere quanto già scritto.
+Continua il capitolo in modo fluido e coerente, senza ripetere quanto già scritto.${i>0?' NON aprire con un nuovo titolo principale e non riscrivere sezioni già presenti: se il discorso prosegue un argomento già trattato, continua senza nuova intestazione.':''}
 `;
 
             let text, finishReason;
@@ -685,13 +699,7 @@ function gpHandleFile(f){if(!f)return;const ext=f.name.split('.').pop().toLowerC
 function gpProcess(t,n){gpContent=t;gpName=n;gpWords=t.trim().split(/\s+/).filter(w=>w.length>0);document.getElementById('gpFileName').textContent=n;document.getElementById('gpWordCount').textContent=gpWords.length.toLocaleString();document.getElementById('gpCharCount').textContent=t.length.toLocaleString();document.getElementById('gpDashboard').classList.remove('hidden');document.getElementById('gpResult').classList.add('hidden');updateAiPanels();}
 
 // ✅ splitter parole — Pro (3000 parole/chunk)
-function splitWordsPro(words, maxWords = 3000) {
-    const chunks = [];
-    for (let i = 0; i < words.length; i += maxWords) {
-        chunks.push(words.slice(i, i + maxWords).join(' '));
-    }
-    return chunks;
-}
+function splitWordsPro(words, maxWords = 3000) { return _splitSmart(words, maxWords); }
 
 async function startGiocondaPro(){
     if(!geminiApiKey){openApiModal();return;}
@@ -708,14 +716,14 @@ Rielabora in paragrafi ampi con transizioni naturali, ma copia fedelmente tutti 
 Istruzioni:
 
 1. **Formato**:
-   - ## Titolo Descrittivo principale.
+   - Titolo principale (## Titolo Descrittivo) solo nella PARTE 1; nelle parti successive prosegui con le sezioni, senza nuovo titolo principale.
    - Gerarchia: ## sezioni principali, ### sottosezioni, #### dettagli; **grassetto** per concetti chiave.
    - NO numerazione titoli, NO # (h1), NO LaTeX; usa Unicode (Ca²⁺, H₂O, Δ, °C, μm).
 
 2. **Pulizia e Fedeltà**:
    - Rimuovi filler (ehm, quindi, ok), ripetizioni inutili; ricostruisci in prosa grammaticale e fluida.
    - Numeri/marchi/casi: esatti e completi (es. "1,44 mm", "Edwards Sapien", tutti i dettagli di casi studio/anecdoti).
-   - Correggi solo errori evidenti di trascrizione; ragiona passo-passo se dubbioso.
+   - CORREGGI GLI ERRORI in silenzio: lapsus del docente, parole storpiate dalla trascrizione (omofonie), numeri/lati/direzioni/strutture incompatibili con la medicina standard o con il resto della lezione, contraddizioni interne. Scrivi direttamente la versione corretta, senza note e senza "il docente dice". Prima di emettere il testo, rileggilo cercando attivamente questi errori. Usa ⚠️[da verificare] SOLO per un punto davvero incomprensibile e non ricostruibile con certezza: è l'eccezione.
 
 3. **Discorsivo Esteso**:
    - Trasforma elenchi/punti rapidi in narrazione connessa (es. "Primo aspetto: [dettaglio espanso dal testo]. A seguire: [collegato logicamente]").
@@ -743,13 +751,13 @@ Output: Solo Markdown puro (no preambolo, commenti, codice, JSON). NON troncare.
 
             const prompt=`
 CONTENUTO PRECEDENTE (NON ripetere, serve solo per continuità):
-${context}
+${buildCtx(gpMarkdown,2000)}
 
-NUOVA PARTE:
+NUOVA PARTE (parte ${i+1} di ${chunks.length}):
 ${chunks[i]}
 
 ISTRUZIONE:
-Continua il capitolo in modo discorsivo, approfondito e coerente, senza ripetizioni.
+Continua il capitolo in modo discorsivo, approfondito e coerente, senza ripetizioni.${i>0?' NON aprire con un nuovo titolo principale e non riscrivere sezioni già presenti: se il discorso prosegue un argomento già trattato, continua senza nuova intestazione.':''}
 `;
 
             let text, finishReason;
