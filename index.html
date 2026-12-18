@@ -168,7 +168,12 @@
         @media (min-width:1024px){
             :is(#gResult,#gpResult) :is(.md-preview,.md-raw){max-height:max(600px,calc(100vh - 140px));}
         }
-    </style>
+    .term-log{background:#1c1b19;border-radius:12px;overflow:hidden;border:1px solid #2e2c28}
+.term-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#262420;color:#a8a49a;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.term-copy{background:none;border:1px solid #4a4740;color:#d6d3cb;border-radius:6px;padding:2px 10px;font-size:11px;cursor:pointer}
+.term-body{max-height:260px;overflow-y:auto;padding:10px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.55;color:#d6d3cb}
+.log-line{white-space:pre-wrap;word-break:break-word}.log-ok{color:#86efac}.log-err{color:#f87171}.log-warn{color:#fcd34d}
+</style>
 </head>
 <body>
 
@@ -236,6 +241,7 @@
             <div id="gWithKey" class="hidden">
                 <button id="gStartBtn" class="btn btn-gioconda" style="width:100%;" onclick="startGioconda()">Rielabora con Gioconda</button>
                 <div id="gProgress" class="hidden mt-4 gioconda-progress"><div class="flex items-center gap-3"><div class="spinner spinner-amber"></div><div><p class="text-sm font-semibold" style="color:var(--gioconda);">Rielaborazione in corso...</p><p id="gProgressText" class="text-xs" style="color:var(--ink-soft);">Invio del testo</p></div></div></div>
+                <div id="gLog" class="hidden mt-4 term-log"><div class="term-head"><span>Log</span><button class="term-copy" onclick="copyLog('gLog')">Copia</button></div><div id="gLogBody" class="term-body"></div></div>
             </div>
         </div>
         <div id="gResult" class="hidden fade-in">
@@ -308,6 +314,7 @@
             <div id="gpWithKey" class="hidden">
                 <button id="gpStartBtn" class="btn" style="width:100%;background:#b45309;color:white;" onclick="startGiocondaPro()">Rielabora con Gioconda Pro</button>
                 <div id="gpProgress" class="hidden mt-4 gioconda-progress"><div class="flex items-center gap-3"><div class="spinner spinner-amber"></div><div><p class="text-sm font-semibold" style="color:#b45309;">Rielaborazione Pro in corso...</p><p id="gpProgressText" class="text-xs" style="color:var(--ink-soft);">Invio del testo</p></div></div></div>
+                <div id="gpLog" class="hidden mt-4 term-log"><div class="term-head"><span>Log</span><button class="term-copy" onclick="copyLog('gpLog')">Copia</button></div><div id="gpLogBody" class="term-body"></div></div>
             </div>
         </div>
         <div id="gpResult" class="hidden fade-in">
@@ -417,6 +424,10 @@ function updateAiPanels(){document.getElementById('gNoKey').classList.toggle('hi
 
 async function pdfToText(file,bar,pct,wrap){if(wrap)wrap.classList.remove('hidden');const ab=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:ab}).promise;let t='';for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const c=await pg.getTextContent();t+=c.items.map(x=>x.str).join(' ')+'\n\n';const p=Math.round(i/pdf.numPages*100);if(bar)bar.style.width=p+'%';if(pct)pct.textContent=p+'%';}if(wrap)wrap.classList.add('hidden');return t;}
 
+let _logId=null;
+function L(msg){if(!_logId)return;const b=document.getElementById(_logId+'Body');if(!b)return;const d=document.createElement('div');const c=msg[0];d.className='log-line'+(c==='✓'?' log-ok':c==='✗'?' log-err':c==='⏳'||c==='⚠'?' log-warn':'');d.textContent='['+new Date().toLocaleTimeString('it-IT')+'] '+msg;b.appendChild(d);b.scrollTop=b.scrollHeight;}
+function logStart(id,title){_logId=id;document.getElementById(id).classList.remove('hidden');document.getElementById(id+'Body').innerHTML='';L('Avvio '+title+'...');}
+function copyLog(id){navigator.clipboard.writeText(document.getElementById(id+'Body').innerText).then(()=>showToast('Log copiato'));}
 async function callGemini(sys,usr,json=false){
     const{count}=getApiCount();
     if(count>=20){showToast("Limite giornaliero di 20 chiamate raggiunto.");throw new Error("Limite 20 call/giorno raggiunto.");}
@@ -432,29 +443,33 @@ async function callGemini(sys,usr,json=false){
         if(attempt>0){
             const delay=DELAYS[attempt];
             const why=lastErr&&lastErr.message?lastErr.message.slice(0,70):'errore';
+            L(`⏳ attendo ${delay/1000}s prima del tentativo ${attempt+1}/${MAX_RETRIES}`);
             setP(`${why} — nuovo tentativo ${attempt+1}/${MAX_RETRIES} tra ${delay/1000}s${attempt>=2?' (modello di riserva)':''}`);
             await new Promise(r=>setTimeout(r,delay));
         }
         const cfg={maxOutputTokens:65536};
         if(attempt<2)cfg.thinkingConfig={thinkingLevel:attempt===0?"medium":"low"};
         if(json)cfg.responseMimeType="application/json";
+        const t0=Date.now();
         const ctrl=new AbortController();let idle;
         const arm=()=>{clearTimeout(idle);idle=setTimeout(()=>ctrl.abort(),attempt===0?60000:90000);};
         arm();
         try{
             setP(attempt>0?`tentativo ${attempt+1}/${MAX_RETRIES}...`:'invio a Gemini...');
+            L(`→ ${model} · tentativo ${attempt+1}/${MAX_RETRIES} · ragionamento: ${attempt===0?'medium':attempt===1?'low':'default'} · prompt ${usr.length+sys.length} caratteri`);
             const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${geminiApiKey}`,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:[{parts:[{text:usr}]}],generationConfig:cfg})});
             if(!r.ok){
                 clearTimeout(idle);
                 const e=await r.json().catch(()=>({}));
                 const msg=`${r.status} ${e?.error?.message||'errore server'}`;
                 console.error('Gemini error',model,msg);
+                L(`✗ ${model}: ${msg.slice(0,120)}`);
                 lastErr=new Error(msg);
                 if(r.status===400||r.status===401||r.status===403)throw lastErr;
                 continue;
             }
             const reader=r.body.getReader();const dec=new TextDecoder();
-            let buf="",text="",finishReason,lastData;
+            let buf="",text="",finishReason,lastData,gotFirst=false;
             while(true){
                 const{done,value}=await reader.read();
                 if(done)break;
@@ -474,15 +489,18 @@ async function callGemini(sys,usr,json=false){
                     }catch(_){}
                 }
                 setP(text?`ricevuti ${text.length} caratteri`:'il modello sta ragionando...');
+                if(text&&!gotFirst){gotFirst=true;L(`✍ primo testo dopo ${((Date.now()-t0)/1000).toFixed(1)}s, in scrittura...`);}
             }
             clearTimeout(idle);
             if(!text.trim())throw new Error('Risposta vuota'+(finishReason?` (${finishReason})`:''));
             incrApiCount();
+            L(`✓ risposta completa: ${text.length} caratteri in ${((Date.now()-t0)/1000).toFixed(1)}s (${finishReason||'ok'})`);
             return{text,finishReason,data:lastData};
         }catch(e){
             clearTimeout(idle);
             if(e.name==='AbortError')e=new Error('nessuna risposta dal modello');
             console.error('callGemini tentativo',attempt+1,e);
+            L(`✗ tentativo ${attempt+1}: ${e.message.slice(0,120)}`);
             lastErr=e;
             if(/^(400|401|403)/.test(e.message))throw e;
         }
@@ -594,7 +612,7 @@ async function startGioconda(){
     if(!geminiApiKey){openApiModal();return;}
     if(!gContent){showToast("Carica un file.");return;}
     const btn=document.getElementById('gStartBtn'),prog=document.getElementById('gProgress'),pt=document.getElementById('gProgressText');
-    btn.disabled=true;prog.classList.remove('hidden');
+    btn.disabled=true;prog.classList.remove('hidden');logStart('gLog','Gioconda Lite');
 
     const sys=`Contesto: Trasforma questa trascrizione automatica (Whisper AI) di una lezione universitaria in un capitolo di manuale strutturato e completo.
 
@@ -625,13 +643,14 @@ Output: Solo Markdown puro (nessun preambolo, commento, codice, JSON). Assicurat
         const CHUNK = 5000;
 
         const chunks = splitWordsLite(gWords, CHUNK);
+        L(`Testo: ${gWords.length} parole → ${chunks.length} ${chunks.length===1?'parte':'parti'} (max ${CHUNK} parole) · modello ${geminiModel}`);
 
         gMarkdown = "";
         let context = ""; // 🔥 continuità
         let aborted = false;
 
         for(let i=0;i<chunks.length;i++){
-            pt.textContent=`Parte ${i+1}/${chunks.length}...`;
+            pt.textContent=`Parte ${i+1}/${chunks.length}...`;L(`▶ Parte ${i+1}/${chunks.length}: ${chunks[i].split(/\s+/).length} parole`);
 
             const prompt = `
 CONTENUTO PRECEDENTE (per continuità, NON ripetere):
@@ -648,7 +667,7 @@ Continua il capitolo in modo fluido e coerente, senza ripetere quanto già scrit
             try {
                 ({text, finishReason} = await callGemini(sys, prompt));
             } catch(e) {
-                console.error(`Chunk ${i+1} fallito:`, e);
+                console.error(`Chunk ${i+1} fallito:`, e);L(`✗ Parte ${i+1} fallita: ${e.message}`);
                 showToast(`⚠️ Parte ${i+1}/${chunks.length} fallita: ${e.message} — salvo il parziale`);
                 aborted = true;
                 break;
@@ -660,7 +679,7 @@ Continua il capitolo in modo fluido e coerente, senza ripetere quanto già scrit
             context = (context + "\n" + text).slice(-1500);
 
             if(finishReason==='MAX_TOKENS'||finishReason==='LENGTH'){
-                pt.textContent=`Continuazione parte ${i+1}...`;
+                pt.textContent=`Continuazione parte ${i+1}...`;L(`⚠ Parte ${i+1} troncata dal limite di token: richiedo la continuazione`);
 
                 const cont=`
 CONTINUA ESATTAMENTE da dove ti sei interrotto.
@@ -701,7 +720,7 @@ ${context}
             document.getElementById('gMdRaw').textContent=gMarkdown;
             document.getElementById('gResult').classList.remove('hidden');
             document.getElementById('gResult').scrollIntoView({behavior:'smooth'});
-            showToast("Completata e salvata in Memoria");
+            L(`✓ Completato: ${gMarkdown.length} caratteri, salvato in Memoria`);showToast("Completata e salvata in Memoria");
         }
     }catch(e){
         console.error(e);
@@ -743,7 +762,7 @@ async function startGiocondaPro(){
     if(!geminiApiKey){openApiModal();return;}
     if(!gpContent){showToast("Carica un file.");return;}
     const btn=document.getElementById('gpStartBtn'),prog=document.getElementById('gpProgress'),pt=document.getElementById('gpProgressText');
-    btn.disabled=true;prog.classList.remove('hidden');
+    btn.disabled=true;prog.classList.remove('hidden');logStart('gpLog','Gioconda Pro');
 
     const sys=`Contesto: Trasforma questa trascrizione Whisper AI di una lezione universitaria in un capitolo di manuale DISCORSIVO e ESTESO (rapporto 1:1 lunghezza originale).
 
@@ -779,13 +798,14 @@ Output: Solo Markdown puro (no preambolo, commenti, codice, JSON). NON troncare.
         const CHUNK=3000;
 
         const chunks = splitWordsPro(gpWords, CHUNK);
+        L(`Testo: ${gpWords.length} parole → ${chunks.length} ${chunks.length===1?'parte':'parti'} (max ${CHUNK} parole) · modello ${geminiModel}`);
 
         gpMarkdown="";
         let context=""; // 🔥 continuità
         let aborted=false;
 
         for(let i=0;i<chunks.length;i++){
-            pt.textContent=`Parte ${i+1}/${chunks.length}...`;
+            pt.textContent=`Parte ${i+1}/${chunks.length}...`;L(`▶ Parte ${i+1}/${chunks.length}: ${chunks[i].split(/\s+/).length} parole`);
 
             const prompt=`
 CONTENUTO PRECEDENTE (NON ripetere, serve solo per continuità):
@@ -802,7 +822,7 @@ Continua il capitolo in modo discorsivo, approfondito e coerente, senza ripetizi
             try {
                 ({text,finishReason}=await callGemini(sys,prompt));
             } catch(e) {
-                console.error(`Chunk ${i+1} fallito:`, e);
+                console.error(`Chunk ${i+1} fallito:`, e);L(`✗ Parte ${i+1} fallita: ${e.message}`);
                 showToast(`⚠️ Parte ${i+1}/${chunks.length} fallita: ${e.message} — salvo il parziale`);
                 aborted=true;
                 break;
@@ -814,7 +834,7 @@ Continua il capitolo in modo discorsivo, approfondito e coerente, senza ripetizi
             context = (context + "\n" + text).slice(-3000);
 
             if(finishReason==='MAX_TOKENS'||finishReason==='LENGTH'){
-                pt.textContent=`Continuazione parte ${i+1}...`;
+                pt.textContent=`Continuazione parte ${i+1}...`;L(`⚠ Parte ${i+1} troncata dal limite di token: richiedo la continuazione`);
 
                 const cont=`
 CONTINUA ESATTAMENTE da dove ti sei interrotto.
@@ -871,7 +891,7 @@ ${context}
             document.getElementById('gpMdRaw').textContent=gpMarkdown;
             document.getElementById('gpResult').classList.remove('hidden');
             document.getElementById('gpResult').scrollIntoView({behavior:'smooth'});
-            showToast("Pro completata e salvata in Memoria");
+            L(`✓ Completato: ${gpMarkdown.length} caratteri, salvato in Memoria`);showToast("Pro completata e salvata in Memoria");
         }
     }catch(e){
         console.error(e);
