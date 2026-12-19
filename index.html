@@ -496,15 +496,15 @@ body.sq-mode .nav-bar{display:none}
 <div class="sq-wrap">
     <header class="mb-5 text-center">
         <div class="logo-wrapper"><img class="gioconda-logo" alt="" src="" id="sq-logo">
-        <span class="logo-badge" style="color:var(--ai);right:-80px;">Studio</span></div>
+        <span class="logo-badge" style="color:var(--ai);left:100%;right:auto;">Studio</span></div>
         <p class="text-sm" style="color:var(--ink-soft);"><span id="hdr-title">Nuova sessione di studio</span></p>
     </header>
 
     <div class="sq-bar">
         <button class="sq-btn sq-btn-ghost" data-act="back" title="Torna a Gioconda"><i data-lucide="chevron-left" class="w-4 h-4" aria-hidden="true"></i> Gioconda</button>
         <div class="sq-bar-r">
-            <div class="api-counter" id="sq-counter" title="Token Groq usati oggi (stima)"><span class="count" id="sq-count-num">0</span><span id="sq-count-max">/200k</span></div>
-            <button id="sq-api-btn" class="nav-api off" data-act="api"><span id="sq-api-txt">Groq</span></button>
+            <div class="api-counter" id="sq-counter" title="Chiamate Gemini usate oggi (condivise con Lite e Pro)"><span class="count" id="sq-count-num">0</span><span id="sq-count-max">/20</span></div>
+            <button id="sq-api-btn" class="nav-api off" data-act="api"><span id="sq-api-txt">API</span></button>
             <button class="sq-btn sq-btn-ghost sq-btn-icon" data-act="export" title="Esporta sessione (.json)" aria-label="Esporta sessione (.json)"><i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i></button>
             <button class="sq-btn sq-btn-ghost sq-btn-icon" data-act="import" title="Importa sessione (.json)" aria-label="Importa sessione (.json)"><i data-lucide="upload" class="w-4 h-4" aria-hidden="true"></i></button>
             <button class="sq-btn sq-btn-ghost sq-btn-icon" data-act="new-session" title="Nuova sessione" aria-label="Nuova sessione"><i data-lucide="rotate-ccw" class="w-4 h-4" aria-hidden="true"></i></button>
@@ -513,7 +513,7 @@ body.sq-mode .nav-bar{display:none}
 
     <nav id="stepper" class="sq-stepper-wrap" aria-label="Fasi SQ3R"></nav>
     <main id="app"></main>
-    <p class="sq-foot">I dati restano nel tuo browser (localStorage). Questa sezione usa Groq, separato dalla chiave Gemini di Gioconda.</p>
+    <p class="sq-foot">I dati restano nel tuo browser (localStorage). Questa sezione usa Gemini, con la stessa chiave e lo stesso contatore di Lite e Pro.</p>
 
     <!-- Modale sessione (avvio) -->
     <div id="modal-session" class="sq-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ses-title">
@@ -525,21 +525,6 @@ body.sq-mode .nav-bar{display:none}
           <button class="sq-btn sq-btn-ghost" data-act="new-session-boot">Nuova sessione</button>
           <button class="sq-btn sq-btn-soft" data-act="import">Importa sessione (.json)</button>
         </div>
-      </div>
-    </div>
-
-    <!-- Modale chiave Groq -->
-    <div id="modal-api" class="sq-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="api-title">
-      <div class="sq-card sq-modal-box space-y-4">
-        <div class="flex items-center justify-between"><h2 id="api-title" class="sq-h2">Chiave Groq</h2><button class="sq-btn sq-btn-ghost sq-btn-icon" data-act="api-close" aria-label="Chiudi"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button></div>
-        <p class="text-sm sq-muted">Salvata solo nel browser. È indipendente dalla chiave Gemini di Gioconda Lite e Pro.</p>
-        <div style="position:relative;"><input type="password" id="sq-key" placeholder="gsk_..." autocomplete="off" spellcheck="false"><button type="button" data-act="api-eye" class="sq-btn sq-btn-ghost" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:4px 10px;font-size:12px;">Mostra</button></div>
-        <div>
-          <label class="sq-label" for="sq-model" style="color:var(--ink-faint);font-size:11px;">MODELLO</label>
-          <select id="sq-model"></select>
-          <p id="sq-model-note" class="text-xs sq-muted" style="margin-top:8px;"></p>
-        </div>
-        <div class="flex gap-2"><button class="sq-btn sq-btn-primary" style="flex:1;" data-act="api-save">Salva</button><button id="sq-key-rm" class="sq-btn sq-btn-bad" style="flex:1;" data-act="api-remove" hidden>Rimuovi</button></div>
       </div>
     </div>
 
@@ -572,7 +557,7 @@ body.sq-mode .nav-bar{display:none}
       <div class="sq-card sq-modal-box text-center space-y-4" style="max-width:24rem">
         <div class="sq-spinner" aria-hidden="true"></div>
         <p id="load-msg" class="font-semibold">Analisi…</p>
-        <p class="sq-muted text-sm">Con Groq gratuito le richieste procedono a blocchi e con piccole pause: è normale.</p>
+        <p class="sq-muted text-sm">Ogni chiamata a Gemini può richiedere anche un minuto: è normale.</p>
         <button class="sq-btn sq-btn-ghost" data-act="load-cancel">Annulla</button>
       </div>
     </div>
@@ -1228,7 +1213,7 @@ const ROOT = document.getElementById('page-sq3r');
    1. COSTANTI, PROMPT E SCHEMI JSON
    ===================================================================== */
 const STATE_KEY = 'sq3r_session';
-const KEY_LS = 'sq3r_groq_key', MODEL_LS = 'sq3r_groq_model', USAGE_LS = 'sq3r_groq_usage';
+const CHUNK_CHARS = 30000;
 const DAY_MS = 86400000;
 const LEITNER_GIORNI = { 1: 0, 2: 1, 3: 7 };
 const LIVELLI = { ricordo: 'Ricordo', comprensione: 'Comprensione', applicazione: 'Applicazione' };
@@ -1295,16 +1280,12 @@ const SCHEMA2_TXT = `{
   "moduli": [{"modulo_id": 1, "punteggio": 0, "corrette": ["string"], "mancanti": ["string"], "errate": ["string"], "feedback": "string"}],
   "lacune": [{"modulo_id": 1, "descrizione": "string", "priorita": "alta | media | bassa"}]
 }`;
-function notaGroq(primo) {
+function notaSchema(primo) {
   return '\n\nFORMATO DI USCITA (obbligatorio): rispondi con UN SOLO oggetto JSON, senza testo prima o dopo, con ESATTAMENTE questa struttura:\n' + SCHEMA1_TXT + '\n' +
-    'Vincoli di lunghezza: per ogni modulo 3-5 punti_chiave, 3-5 flashcard, 3-4 cloze e 3-4 domande; "verita_riferimento" come elenco compatto di frasi brevi; "copertura" al massimo 20 voci brevi. ' +
-    (primo
-      ? 'survey.panoramica: massimo 2 frasi; mappa_concetti: massimo 8 voci; struttura_moduli: una voce per modulo. '
-      : 'Questa è una parte successiva del materiale: survey.panoramica può essere una stringa vuota; mappa_concetti massimo 5 voci. ') +
+    (primo ? '' : 'Questa è una parte successiva del materiale: survey.panoramica può essere una stringa vuota. ') +
     'Dentro le stringhe vai a capo solo con \\n e non usare virgolette doppie non escapate.';
 }
-const NOTA2 = '\n\nFORMATO DI USCITA (obbligatorio): rispondi con UN SOLO oggetto JSON, senza testo prima o dopo, con ESATTAMENTE questa struttura:\n' + SCHEMA2_TXT +
-  '\nPunteggio intero 0-100; elenchi corrette/mancanti/errate brevi (massimo 5 voci ciascuno); feedback massimo 3 frasi; valutazione_globale una frase.';
+const NOTA2 = '\n\nFORMATO DI USCITA (obbligatorio): rispondi con UN SOLO oggetto JSON, senza testo prima o dopo, con ESATTAMENTE questa struttura:\n' + SCHEMA2_TXT + '\nPunteggio intero da 0 a 100.';
 
 /* =====================================================================
    2. STATO
@@ -1575,17 +1556,18 @@ function alertHTML(kind, icon, msg) {
 function testoCompleto() {
   return [S.testo.trim(), ...S.files.map(f => `--- FILE: ${f.name} ---\n${f.content}`)].filter(Boolean).join('\n\n');
 }
-function stimaToken() {
+function stimaCalls() {
   const chars = testoCompleto().length;
-  const cfg = MODEL_CFG[MODEL];
-  const blocchi = chars ? Math.max(1, Math.ceil(chars / cfg.chunk)) : 0;
-  const gen = blocchi ? Math.round(blocchi * (1500 + 3800) + chars / 3) : 0;
-  return { chars, blocchi, gen, tot: Math.round(gen * 1.2) };
+  const blocchi = chars ? Math.max(1, Math.ceil(chars / CHUNK_CHARS)) : 0;
+  return { chars, blocchi, tot: blocchi ? blocchi + 1 : 0 };
+}
+function callRimaste() {
+  try { return Math.max(0, PROV.gemini.perDay - getApiCount('gemini').count); } catch (e) { return 20; }
 }
 function sideHTML() {
-  const st = stimaToken();
-  const cfg = MODEL_CFG[MODEL];
-  const resto = Math.max(0, cfg.tpd - usatiOggi());
+  const st = stimaCalls();
+  const resto = callRimaste();
+  const perDay = (typeof PROV !== 'undefined' && PROV.gemini) ? PROV.gemini.perDay : 20;
   const pct = resto ? Math.min(100, st.tot / resto * 100) : 100;
   const over = st.chars > 0 && st.tot > resto;
   const rows = S.files.map(f => `<li class="sq-row">
@@ -1596,9 +1578,9 @@ function sideHTML() {
       <button class="sq-btn sq-btn-ghost sq-btn-icon" data-act="rm-file" data-id="${esc(f.id)}" aria-label="Rimuovi ${esc(f.name)}" ${S.call1 ? 'disabled' : ''}>${ic('x')}</button>
     </li>`).join('');
   let av = '';
-  if (!KEY) av += alertHTML('warn', 'triangle-alert', 'Chiave Groq mancante: premi <b>Groq</b> in alto per inserirla.');
-  if (over) av += alertHTML('bad', 'triangle-alert', `Stima ${fmtK(st.tot)} token: supera quelli rimasti oggi su questo modello (${fmtK(resto)}). Riduci il materiale o cambia modello.`);
-  else if (st.chars) av += alertHTML('ok', 'check', `Circa ${st.blocchi} ${st.blocchi === 1 ? 'blocco' : 'blocchi'} · ${Math.max(1, Math.round(st.blocchi * 1.1))} min di elaborazione stimati.`);
+  if (!llmApiKey) av += alertHTML('warn', 'triangle-alert', 'Chiave Gemini mancante: premi <b>API</b> in alto per inserirla.');
+  if (over) av += alertHTML('bad', 'triangle-alert', `Servono circa ${st.tot} chiamate (${st.blocchi} per la generazione + 1 per la valutazione) ma oggi ne restano ${resto} su ${perDay}. Riduci il materiale o riprova domani.`);
+  else if (st.chars) av += alertHTML('ok', 'check', `Circa ${st.tot} ${st.tot === 1 ? 'chiamata' : 'chiamate'} Gemini (${st.blocchi} per la generazione + 1 per la valutazione).`);
   if (S.gen && !S.call1) {
     const tot = Number(String(S.gen.sig).split(':')[0]) || 0;
     av += alertHTML('warn', 'clock', `Elaborazione parziale salvata: ${S.gen.done} di ${tot} blocchi già pronti. Premendo Genera riprende da dove si era fermata.`);
@@ -1610,8 +1592,8 @@ function sideHTML() {
     <div class="flex items-center justify-between"><h2 class="sq-h2">File caricati</h2><span class="sq-badge">${S.files.length}</span></div>
     ${S.files.length ? `<ul aria-label="File caricati">${rows}</ul>` : '<p class="sq-muted text-sm">Nessun file caricato. Puoi usare anche solo il testo.</p>'}
     <div>
-      <div class="flex justify-between text-xs sq-muted"><span>Token stimati / rimasti oggi</span><span>${fmtK(st.tot)} / ${fmtK(resto)}</span></div>
-      <div class="sq-progress mt-1" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Token stimati rispetto a quelli rimasti oggi"><span style="width:${pct}%;background:${over ? 'var(--bad)' : 'var(--accent)'}"></span></div>
+      <div class="flex justify-between text-xs sq-muted"><span>Chiamate stimate / rimaste oggi</span><span>${st.tot} / ${resto}</span></div>
+      <div class="sq-progress mt-1" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Chiamate stimate rispetto a quelle rimaste oggi"><span style="width:${pct}%;background:${over ? 'var(--bad)' : 'var(--accent)'}"></span></div>
       <p class="sq-muted text-xs mt-1">Il testo viene impaginato come un manuale universitario con tutte le spiegazioni e i dettagli originali.</p>
     </div>
     ${av}
@@ -1659,83 +1641,19 @@ function rimuoviFile(id) {
 }
 
 /* =====================================================================
-   8. CHIAMATE GROQ + PARSING + ERRORI
+   8. MOTORE LLM (callGemini di Gioconda) + PARSING + ERRORI
    ===================================================================== */
-const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const MODEL_CFG = {
-  'openai/gpt-oss-120b': { label: 'GPT-OSS 120B (consigliato)', tpm: 8000, tpd: 200000, chunk: 3600, reasoning: true },
-  'llama-3.3-70b-versatile': { label: 'Llama 3.3 70B', tpm: 12000, tpd: 100000, chunk: 5600 },
-  'openai/gpt-oss-20b': { label: 'GPT-OSS 20B', tpm: 8000, tpd: 200000, chunk: 3600, reasoning: true },
-  'llama-3.1-8b-instant': { label: 'Llama 3.1 8B (veloce, meno preciso)', tpm: 6000, tpd: 500000, chunk: 2400 }
-};
-const FALLBACK = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'];
-const lsG = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
-const lsS = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} };
-let KEY = lsG(KEY_LS);
-let MODEL = (() => { const m = lsG(MODEL_LS); return MODEL_CFG[m] ? m : 'openai/gpt-oss-120b'; })();
-const WIN = [];            // finestra mobile dei token usati nell'ultimo minuto
-const DEAD = new Set();    // modelli con limite giornaliero esaurito
-
-const fmtK = n => n >= 1000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace('.0', '') + 'k' : String(n);
-const estTok = s => Math.ceil(String(s || '').length / 3);
-
-function getUsage() {
-  let d = {};
-  try { d = JSON.parse(lsG(USAGE_LS) || '{}'); } catch (e) {}
-  const today = new Date().toISOString().slice(0, 10);
-  if (d.date !== today) return { date: today, tokens: {} };
-  d.tokens = d.tokens || {};
-  return d;
+function renderCounter() {
+  let n = 0;
+  try { n = getApiCount('gemini').count; } catch (e) {}
+  $('#sq-count-num').textContent = n;
+  $('#sq-count-max').textContent = '/' + ((typeof PROV !== 'undefined' && PROV.gemini) ? PROV.gemini.perDay : 20);
 }
-function usatiOggi(model) { return getUsage().tokens[model || MODEL] || 0; }
-function addUsage(model, n) {
-  const d = getUsage();
-  d.tokens[model] = (d.tokens[model] || 0) + n;
-  lsS(USAGE_LS, JSON.stringify(d));
+function updateKeyUI() {
+  $('#sq-api-btn').className = 'nav-api ' + (llmApiKey ? 'on' : 'off');
   renderCounter();
 }
-function renderCounter() {
-  const cfg = MODEL_CFG[MODEL];
-  $('#sq-count-num').textContent = fmtK(usatiOggi());
-  $('#sq-count-max').textContent = '/' + fmtK(cfg.tpd);
-  $('#sq-counter').title = 'Token usati oggi (stima) · ' + cfg.label;
-}
-
-function winSum() {
-  const now = Date.now();
-  while (WIN.length && now - WIN[0].t > 60000) WIN.shift();
-  return WIN.reduce((a, e) => a + e.n, 0);
-}
-async function sleepC(ms, label) {
-  const end = Date.now() + ms;
-  while (true) {
-    if (CANCEL) throw new AppError('cancel', 'Operazione annullata.');
-    const left = end - Date.now();
-    if (left <= 0) return;
-    if (label) $('#load-msg').textContent = `${label} ${Math.ceil(left / 1000)}s…`;
-    await new Promise(r => setTimeout(r, Math.min(500, left)));
-  }
-}
-async function waitBudget(est, tpm) {
-  while (true) {
-    const used = winSum();
-    if (used + est <= tpm || !WIN.length) return;
-    const wait = Math.max(1000, 60000 - (Date.now() - WIN[0].t) + 300);
-    await sleepC(wait, '⏳ Limite token/minuto di Groq: attendo');
-  }
-}
-function pickModel() {
-  if (!DEAD.has(MODEL)) return MODEL;
-  return FALLBACK.find(m => !DEAD.has(m)) || null;
-}
-function parseRetry(res, msg) {
-  let s = Number(res.headers.get('retry-after'));
-  if (!(s > 0)) {
-    const m = /try again in\s*(?:(\d+)m)?\s*([\d.]+)s/i.exec(msg || '');
-    if (m) s = Number(m[1] || 0) * 60 + Number(m[2]);
-  }
-  return Math.min(120, Math.max(3, s || 20)) * 1000;
-}
+function chk() { if (CANCEL) throw new AppError('cancel', 'Operazione annullata.'); }
 
 function parseJSONSafe(raw) {
   let s = String(raw ?? '').trim();
@@ -1750,97 +1668,23 @@ function parseJSONSafe(raw) {
   throw new AppError('parse', 'Il modello ha restituito un JSON non valido o incompleto.');
 }
 
-async function callGroq(sys, usr, maxOut, timeoutMs) {
-  if (!KEY) throw new AppError('auth', 'Chiave Groq mancante: premi "Groq" in alto e inseriscila.');
-  let lastErr = null, netFails = 0, srvFails = 0;
-  for (let tent = 1; tent <= 10; tent++) {
-    const model = pickModel();
-    if (!model) throw new AppError('quota', 'Limite giornaliero di token Groq esaurito su tutti i modelli. Riprova domani oppure cambia modello.');
-    const cfg = MODEL_CFG[model];
-    const inEst = estTok(sys) + estTok(usr) + 60;
-    const out = Math.min(maxOut, cfg.tpm - inEst - 150);
-    if (out < 700) throw new AppError('toolarge', 'Il blocco è troppo grande per il limite al minuto di questo modello.');
-    const est = inEst + out;
-    await waitBudget(est, cfg.tpm);
-    const entry = { t: Date.now(), n: est };
-    WIN.push(entry);
-    const ctrl = new AbortController();
-    ACTIVE_CTRL = ctrl;
-    let timedOut = false;
-    const to = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs);
-    let res, data = null;
-    try {
-      const body = {
-        model,
-        messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }],
-        temperature: 0.2,
-        max_completion_tokens: out,
-        response_format: { type: 'json_object' }
-      };
-      if (cfg.reasoning) { body.reasoning_effort = 'low'; body.include_reasoning = false; }
-      res = await fetch(GROQ_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + KEY },
-        body: JSON.stringify(body),
-        signal: ctrl.signal
-      });
-      data = await res.json().catch(() => null);
-    } catch (e) {
-      if (CANCEL || (ctrl.signal.aborted && !timedOut)) throw new AppError('cancel', 'Operazione annullata.');
-      lastErr = timedOut
-        ? new AppError('timeout', 'Timeout: il modello non ha risposto in tempo.')
-        : new AppError('network', 'Errore di rete: controlla la connessione.');
-      if (++netFails >= 3) throw lastErr;
-      await sleepC(3000 * netFails, 'Connessione instabile, nuovo tentativo tra');
-      continue;
-    } finally {
-      clearTimeout(to);
-      ACTIVE_CTRL = null;
-    }
-
-    if (!res.ok) {
-      const msg = data?.error?.message || '', code = data?.error?.code || '', st = res.status;
-      if (st === 429) {
-        if (/per day|\bTPD\b|\bRPD\b/i.test(msg)) {
-          DEAD.add(model);
-          entry.n = 0;
-          toast(`${cfg.label.split(' (')[0]}: limite giornaliero raggiunto.`);
-          continue;
-        }
-        entry.n = cfg.tpm;   // finestra piena: forza l'attesa
-        lastErr = new AppError('rate', 'Limite di richieste superato (429). Attendi prima di riprovare.', { status: st });
-        await sleepC(parseRetry(res, msg), '⏳ Groq chiede di attendere:');
-        continue;
-      }
-      entry.n = 0;
-      if (st === 413) throw new AppError('toolarge', 'Richiesta troppo grande per il limite del modello (413).');
-      if (st === 401 || st === 403) throw new AppError('auth', `Chiave Groq non valida o non autorizzata (${st}).`, { status: st });
-      if (st === 404) throw new AppError('bad', `Modello non disponibile (404): ${model}.`, { status: st });
-      if (st === 400) {
-        if (code === 'json_validate_failed' || /json/i.test(msg)) throw new AppError('parse', 'Il modello non ha prodotto un JSON valido o completo.');
-        throw new AppError('bad', 'Richiesta non valida (400): ' + msg, { status: st });
-      }
-      if (st >= 500) {
-        lastErr = new AppError('server', `Server Groq momentaneamente non disponibile (${st}). Riprova tra qualche istante.`, { status: st });
-        if (++srvFails >= 3) throw lastErr;
-        await sleepC(4000 * srvFails, `Server Groq occupato (${st}), nuovo tentativo tra`);
-        continue;
-      }
-      throw new AppError('http', `Errore HTTP ${st}: ${msg}`, { status: st });
-    }
-
-    const tot = Number(data?.usage?.total_tokens) || est;
-    entry.n = tot;
-    addUsage(model, tot);
-    const cand = data?.choices?.[0];
-    if (!cand) throw new AppError('empty', 'Nessuna risposta dal modello. Riprova.');
-    if (cand.finish_reason === 'length') throw new AppError('truncated', 'La risposta è stata troncata (limite di output raggiunto).');
-    const text = cand.message?.content || '';
-    if (!text.trim()) throw new AppError('empty', 'Il modello ha restituito una risposta vuota. Riprova.');
-    BACKOFF = 0;
-    return text;
+/* Usa callGemini di Gioconda: stessa chiave, stessa catena di modelli, stessi tentativi, stesso contatore (20/giorno) */
+async function callLLMjson(sys, usr) {
+  chk();
+  const prevLog = _logId;
+  _logId = null;
+  try {
+    const r = await callGemini(sys, usr, true, 0);
+    return r.text;
+  } catch (e) {
+    const m = String((e && e.message) || e);
+    if (/Limite 20 call/i.test(m)) throw new AppError('quota', 'Limite giornaliero di 20 chiamate Gemini raggiunto (condiviso con Lite e Pro). Riprova domani.');
+    if (/^(401|403)|API key|API_KEY/i.test(m)) throw new AppError('auth', 'Chiave Gemini mancante o non valida: controlla il pulsante API.');
+    throw new AppError('server', m);
+  } finally {
+    _logId = prevLog;
+    updateKeyUI();
   }
-  throw lastErr || new AppError('rate', 'Limite di richieste superato. Riprova tra qualche minuto.');
 }
 
 function startCountdown(sec) {
@@ -1997,14 +1841,16 @@ function dividiInDue(t) {
 }
 
 async function processaBlocco(testo, i, tot, primo) {
-  const sys = PROMPT_CALL1 + NOTA_CLOZE + notaGroq(primo);
-  const usr = `PARTE ${i + 1}/${tot} DEL MATERIALE:\n${testo}`;
+  chk();
+  const sys = PROMPT_CALL1 + NOTA_CLOZE + notaSchema(primo);
+  const usr = (tot > 1 ? `PARTE ${i + 1}/${tot} DEL MATERIALE:\n` : 'MATERIALE:\n') + testo;
   try {
-    const raw = await callGroq(sys, usr, 6000, 180000);
+    const raw = await callLLMjson(sys, usr);
+    chk();
     return [normalizzaCall1(parseJSONSafe(raw))];
   } catch (e) {
-    if (['truncated', 'parse', 'toolarge'].includes(e.code) && testo.length > 1200) {
-      $('#load-msg').textContent = `Blocco ${i + 1}: contenuto denso, lo divido in due parti…`;
+    if (e.code === 'parse' && testo.length > 6000) {
+      $('#load-msg').textContent = `Blocco ${i + 1}: risposta incompleta, lo divido in due parti…`;
       const [a, b] = dividiInDue(testo);
       const pa = await processaBlocco(a, i, tot, primo);
       const pb = await processaBlocco(b, i, tot, false);
@@ -2028,13 +1874,15 @@ function mergeParte(gen, c1) {
 
 async function generaPercorso() {
   if (S.call1) return;
-  if (!KEY) { openApi(); return; }
+  if (!llmApiKey) { openApiModal(); return; }
   const testo = testoCompleto();
   if (!testo.trim()) { toast('Inserisci del testo o carica almeno un file.'); return; }
   CANCEL = false;
-  const blocchi = dividiInBlocchi(testo, MODEL_CFG[MODEL].chunk);
+  const blocchi = dividiInBlocchi(testo, CHUNK_CHARS);
   const sig = blocchi.length + ':' + testo.length;
   const gen = (S.gen && S.gen.sig === sig && S.gen.done <= blocchi.length) ? S.gen : { sig, done: 0, res: null, nextId: 1 };
+  const servono = blocchi.length - gen.done + 1;
+  if (servono > callRimaste() && !(await confermare(`Servono circa ${servono} chiamate Gemini ma oggi ne restano ${callRimaste()}. Il lavoro si fermerà al limite e potrai riprendere domani. Procedo?`, 'Procedi'))) return;
   S.gen = gen;
   mostraCaricamento(`Elaborazione blocco ${gen.done + 1} di ${blocchi.length}…`);
   try {
@@ -2066,55 +1914,19 @@ async function generaPercorso() {
   }
 }
 
-async function valutazioneGlobale(moduli) {
-  const elenco = moduli.map(x => {
-    const m = modById(x.modulo_id);
-    return `${m ? m.titolo_sezione : 'Modulo ' + x.modulo_id}: ${x.punteggio}/100 - ${x.feedback.slice(0, 160)}`;
-  }).join('\n');
-  const sys = 'Sei un docente universitario. Dati i punteggi e i feedback per modulo, scrivi una valutazione globale in italiano di 2-3 frasi: punti di forza, aree deboli, consiglio di ripasso. Rispondi con UN SOLO oggetto JSON: {"valutazione_globale": "string"}';
-  const raw = await callGroq(sys, elenco, 600, 90000);
-  return str(parseJSONSafe(raw).valutazione_globale);
-}
-
 async function valutaRisposte() {
   if (S.call2) { goTo(5); return; }
-  if (!KEY) { openApi(); return; }
+  if (!llmApiKey) { openApiModal(); return; }
   const qualcosa = S.call1.moduli.some(m => {
     const r = getR(m.id);
     return r.richiamo.trim() || r.domande.some(x => x && x.trim()) || Object.values(r.cloze).some(a => a.some(x => x && x.trim()));
   });
   if (!qualcosa && !(await confermare('Non hai ancora scritto alcuna risposta. Vuoi comunque inviare per la valutazione?', 'Valuta comunque'))) return;
-
   CANCEL = false;
-  const cfg = MODEL_CFG[MODEL];
-  const base = estTok(PROMPT_CALL2 + NOTA2) + 120;
-  const gruppi = [];
-  let cur = [], curTok = 0;
-  buildCall2Payload().forEach(p => {
-    const t = estTok(JSON.stringify(p));
-    if (cur.length && base + curTok + t + 380 * (cur.length + 1) + 350 > cfg.tpm - 400) { gruppi.push(cur); cur = []; curTok = 0; }
-    cur.push(p);
-    curTok += t;
-  });
-  if (cur.length) gruppi.push(cur);
-
-  mostraCaricamento('Valutazione delle risposte…');
+  mostraCaricamento('Valutazione olistica e feedback…');
   try {
-    const moduli = [], lacune = [], globali = [];
-    for (let g = 0; g < gruppi.length; g++) {
-      mostraCaricamento(gruppi.length > 1 ? `Valutazione ${g + 1} di ${gruppi.length}…` : 'Valutazione olistica e feedback…');
-      const raw = await callGroq(PROMPT_CALL2 + NOTA2, 'DATI:\n' + JSON.stringify(gruppi[g]), Math.min(6000, 380 * gruppi[g].length + 500), 180000);
-      const v = normalizzaCall2(parseJSONSafe(raw));
-      moduli.push(...v.moduli);
-      lacune.push(...v.lacune);
-      if (v.valutazione_globale) globali.push(v.valutazione_globale);
-    }
-    let globale = globali.join(' ');
-    if (gruppi.length > 1) {
-      try { globale = (await valutazioneGlobale(moduli)) || globale; }
-      catch (e) { if (e.code === 'cancel') throw e; }
-    }
-    S.call2 = { valutazione_globale: globale, moduli, lacune };
+    const raw = await callLLMjson(PROMPT_CALL2 + NOTA2, 'DATI:\n' + JSON.stringify(buildCall2Payload()));
+    S.call2 = normalizzaCall2(parseJSONSafe(raw));
     S.fase = 5;
     save();
     render();
@@ -2763,12 +2575,8 @@ function closeModal(id) {
 }
 const ACT = {
     'back': () => closeSq(),
-  'api': () => openApi(),
-  'api-close': () => closeModal('modal-api'),
-  'api-save': () => saveApi(),
-  'api-remove': () => removeApi(),
-  'api-eye': el => { const k = $('#sq-key'); k.type = k.type === 'password' ? 'text' : 'password'; el.textContent = k.type === 'password' ? 'Mostra' : 'Nascondi'; },
-  'load-cancel': () => { CANCEL = true; if (ACTIVE_CTRL) ACTIVE_CTRL.abort(); },
+  'api': () => openApiModal(),
+  'load-cancel': () => { CANCEL = true; $('#load-msg').textContent = 'Annullamento al termine della chiamata in corso…'; },
   'go': el => goTo(Number(el.dataset.step)),
   'genera': () => generaPercorso(),
   'pick': () => $('#file-input').click(),
@@ -2806,48 +2614,6 @@ const ACT = {
   },
 };
 
-/* ---------- API Groq (modale) ---------- */
-function updateKeyUI() {
-  $('#sq-api-btn').className = 'nav-api ' + (KEY ? 'on' : 'off');
-  renderCounter();
-}
-function noteModel() {
-  const c = MODEL_CFG[$('#sq-model').value];
-  $('#sq-model-note').textContent = `Piano gratuito: ${c.tpm.toLocaleString('it-IT')} token/minuto · ${c.tpd.toLocaleString('it-IT')} token/giorno. Limiti da fonti di terzi: Groq può cambiarli.`;
-}
-function openApi() {
-  const ki = $('#sq-key');
-  ki.value = KEY;
-  ki.type = 'password';
-  $('[data-act="api-eye"]').textContent = 'Mostra';
-  const sel = $('#sq-model');
-  sel.innerHTML = Object.entries(MODEL_CFG).map(([k, c]) => `<option value="${k}">${esc(c.label)}</option>`).join('');
-  sel.value = MODEL;
-  noteModel();
-  $('#sq-key-rm').hidden = !KEY;
-  openModal('modal-api');
-  setTimeout(() => ki.focus(), 50);
-}
-function saveApi() {
-  KEY = $('#sq-key').value.trim();
-  MODEL = $('#sq-model').value;
-  lsS(KEY_LS, KEY);
-  lsS(MODEL_LS, MODEL);
-  DEAD.clear();
-  closeModal('modal-api');
-  updateKeyUI();
-  if (S) render();
-  toast(KEY ? 'Chiave Groq salvata' : 'Chiave Groq rimossa');
-}
-function removeApi() {
-  KEY = '';
-  lsS(KEY_LS, '');
-  closeModal('modal-api');
-  updateKeyUI();
-  if (S) render();
-  toast('Chiave Groq rimossa');
-}
-
 /* ---------- Apertura / chiusura della sezione ---------- */
 let booted = false;
 function openSq() {
@@ -2856,6 +2622,7 @@ function openSq() {
   ROOT.classList.add('active');
   document.body.classList.add('sq-mode');
   window.scrollTo(0, 0);
+  updateKeyUI();
   if (!booted) {
     booted = true;
     const lg = document.querySelector('#page-gioconda .logo-wrapper img');
@@ -2921,8 +2688,6 @@ ROOT.addEventListener('change', e => {
     const file = e.target.files[0];
     e.target.value = '';
     importaFile(file);
-  } else if (e.target.id === 'sq-model') {
-    noteModel();
   }
 });
 
@@ -2987,6 +2752,11 @@ function boot() {
   }
   icons();
 }
+/* Tiene sincronizzati badge e contatore con quelli di Gioconda */
+const _uab = window.updateApiBadge;
+window.updateApiBadge = function () { const r = _uab.apply(this, arguments); try { updateKeyUI(); } catch (e) {} return r; };
+const _rac = window.renderApiCounter;
+window.renderApiCounter = function () { const r = _rac.apply(this, arguments); try { renderCounter(); } catch (e) {} return r; };
 updateKeyUI();
 
 })();
